@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+dist-ssr/
+dev-dist/
+*.local
+
+# Editor & OS files
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Test & verification artifacts
+playwright-report/
+test-results/
+
+# Future Capacitor native build artifacts (if added later)
+ios/App/Pods/
+ios/App/build/
+android/.gradle/
+android/app/build/
