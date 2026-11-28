@@ -1,0 +1,189 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #FAFAFA;
+  --bg-elevated: #FFFFFF;
+  --bg-subtle: rgba(0, 0, 0, 0.035);
+  --bg-active: rgba(0, 0, 0, 0.06);
+  --bg-hover: rgba(0, 0, 0, 0.04);
+  --bg-glass: rgba(250, 250, 250, 0.8);
+  --text-primary: #111111;
+  --text-secondary: #666666;
+  --text-muted: #A1A1AA;
+  --border-hairline: rgba(0, 0, 0, 0.06);
+  --border-strong: rgba(0, 0, 0, 0.14);
+  --accent-ink: #111111;
+  --accent-ink-fg: #FFFFFF;
+  --accent-overdue: #DC2626;
+  --scrim: rgba(0, 0, 0, 0.28);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+:root[data-theme="dark"] {
+  --bg-canvas: #0A0A0A;
+  --bg-elevated: #161618;
+  --bg-subtle: rgba(255, 255, 255, 0.055);
+  --bg-active: rgba(255, 255, 255, 0.09);
+  --bg-hover: rgba(255, 255, 255, 0.05);
+  --bg-glass: rgba(10, 10, 10, 0.78);
+  --text-primary: #F4F4F5;
+  --text-secondary: #A1A1AA;
+  --text-muted: #52525B;
+  --border-hairline: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --accent-ink: #F4F4F5;
+  --accent-ink-fg: #0A0A0A;
+  --accent-overdue: #F87171;
+  --scrim: rgba(0, 0, 0, 0.6);
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC",
+    "Hiragino Sans GB", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overscroll-behavior: none;
+}
+
+input,
+textarea,
+select {
+  font-size: 16px;
+  font-family: inherit;
+  color: inherit;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-muted);
+}
+
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Strict 4-step typography scale from DESIGN.md */
+.type-t1 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.type-t2 {
+  font-size: 1rem;
+  line-height: 1.5;
+  letter-spacing: -0.005em;
+}
+
+.type-t3 {
+  font-size: 0.875rem;
+  line-height: 1.45;
+  letter-spacing: 0;
+}
+
+.type-t4 {
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Press & hover states */
+.pressable {
+  transition:
+    transform 120ms var(--ease-out),
+    background-color 120ms var(--ease-out),
+    opacity 120ms var(--ease-out);
+}
+
+.pressable:active {
+  transform: scale(0.97);
+}
+
+.surface-interactive {
+  transition:
+    transform 120ms var(--ease-out),
+    background-color 120ms var(--ease-out);
+}
+
+.surface-interactive:active {
+  background-color: var(--bg-active);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hover-subtle:hover {
+    background-color: var(--bg-hover);
+  }
+}
+
+/* Origin-aware popover enter transition */
+.origin-popover {
+  transform-origin: top right;
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity 160ms var(--ease-out),
+    transform 160ms var(--ease-out);
+}
+
+@starting-style {
+  .origin-popover {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+/* Safe area helpers */
+.safe-top {
+  padding-top: max(14px, env(safe-area-inset-top, 0px));
+}
+
+.safe-bottom-dock {
+  bottom: max(16px, env(safe-area-inset-bottom, 0px));
+}
+
+.safe-sheet-bottom {
+  padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+}
+
+.scroll-contain {
+  overscroll-behavior: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pressable,
+  .surface-interactive,
+  .origin-popover,
+  .chevron-icon {
+    transition: opacity 150ms ease, background-color 150ms ease !important;
+  }
+
+  .pressable:active {
+    transform: none !important;
+  }
+}
