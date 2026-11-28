@@ -28,12 +28,18 @@
 
 ---
 
-## 二、技术选型决策（Architect 阶段已定稿）
+## 二、前后端技术选型决策（Architect 阶段已定稿）
 
-7. **第一阶段架构：方案 A — 离线优先网页应用（PWA）+ 国内直连免费静态托管**
-   - **结论**：采用 `React` + `TypeScript` + `Vite` + `Tailwind CSS` + `lucide-react`，本地持久化使用 `Dexie.js`（`dexie` + `dexie-react-hooks`，基于浏览器 `IndexedDB`）并配设置页 JSON 导入/导出备份；通过 `vite-plugin-pwa` 支持添加到 iPhone 主屏幕全屏离线运行；上线托管优先采用 **腾讯云 EdgeOne Pages**（Free 档，中国大陆直连）。
+7. **一期前后端架构：React 19 + 零后端本地优先 PWA（预留二期云同步接口层）**
+   - **结论**：
+     - **前端框架**：选定 **React 19** + `TypeScript` + `Vite` + `Tailwind CSS v4`（`@tailwindcss/vite`）+ `lucide-react` + `vite-plugin-pwa`。
+     - **数据与后端策略**：一期采用**零后端架构**，数据存储在浏览器本地 `IndexedDB`（通过 `dexie` + `dexie-react-hooks` 读写），配合设置页 JSON 一键导出/导入备份；上线托管采用 **腾讯云 EdgeOne Pages**（Free 档，中国大陆直连）。
+     - **二期防返工设计**：① 将所有数据增删改查收敛至独立的 `storage.ts` 数据层，UI 组件不直接耦合底层存储；② 所有实体自第一天起使用 `crypto.randomUUID()` 生成唯一主键并维护毫秒级 `updatedAt` 时间戳，确保二期接入云端同步时无需重写界面与迁移主键。
    - **理由**：
-     1. 0 元持续成本、0 服务器与密钥维护负担；
-     2. 添加到 iPhone 主屏幕后豁免 Safari 7 天存储清理限制，且彻底避开免费 Xcode 签名「每 7 天过期打不开」对日常记录习惯的破坏；
-     3. 天然契合「先单机自用 → 开源到 GitHub + 写博客让读者直接点开链接试玩 → 根据反馈再扩展多端同步」的路线；
-     4. 代码与 `Capacitor` 完全兼容，未来如需打包 Xcode 原生 iOS 或导出 Android `.apk`，无需重写业务代码。
+     1. 一期 0 密钥、0 权限规则配置负担、0 服务器休眠风险，且无登录框阻挡，保住掏出手机 0.1 秒即记的体验；
+     2. React 与 `dexie-react-hooks`（`useLiveQuery`）官方原生契合，全球组件与 AI 辅助开发生态最稳；
+     3. 添加到 iPhone 主屏幕后豁免 Safari 7 天清理限制，避免免费 Xcode 签名 7 天过期痛点，且完美支持发博客让读者直接点开试玩。
+
+8. **研发顺序：「设计先行（`DESIGN.md`）→ 再写代码」**
+   - **结论**：在编写任何业务与界面代码前，先结合前端设计品味规范在仓库根目录完成 `DESIGN.md`（明确色彩、字号层级、圆角间距公式与动效克制原则），随后以此为视觉唯一基准编码并配合 `de-slop` 验收。
+   - **理由**：极简应用极度依赖字体、留白、层级与反馈质感；先锁死视觉标尺可避免边写边拼凑导致的「AI 模板味」与反复返工。

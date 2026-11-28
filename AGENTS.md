@@ -1,6 +1,6 @@
 # AGENTS.md — 极简计划清单与灵感 App
 
-本仓库是面向个人高频记录场景设计的离线优先极简计划清单与灵感 Web App（PWA）。完整需求推演与选型背景以 [`docs/decisions-plan-app.md`](./docs/decisions-plan-app.md) 为唯一权威来源。
+本仓库是面向个人高频记录场景设计的离线优先极简计划清单与灵感 Web App（PWA）。完整需求推演与选型背景以 [`docs/decisions-plan-app.md`](./docs/decisions-plan-app.md) 为唯一权威来源，视觉与交互规范以 [`DESIGN.md`](./DESIGN.md) 为唯一基准。
 
 ---
 
@@ -12,14 +12,16 @@
 - **克制操作与字段**：
   - 主界面可见操作只围绕「新建、删除、设置」展开；条目点按打勾变淡沉底，分类角落提供「清理已完成」一键清空。
   - 点开条目仅支持三项事后补充：① 调整所属分类、② 纯文本备注、③ 快捷日期 + 具体时间标记（优先提供快捷芯片点选，不做系统级锁屏推送）。
-- **极简视觉（去 AI 味）**：黑白灰为底，克制用色；全站统一使用 `lucide-react` 图标，正文与按钮禁用 Emoji、装饰性渐变、发光与多余副标题；预留 iOS 主屏幕全屏安全区（`env(safe-area-inset-*)`）。
+- **严格遵循 `DESIGN.md`**：一切色彩、排版字号、间距圆角与微交互动效均以根目录 [`DESIGN.md`](./DESIGN.md) 为准；全站统一使用 `lucide-react` 图标，正文与按钮禁用 Emoji，预留 iOS 主屏幕全屏安全区（`env(safe-area-inset-*)`）。
 
 ---
 
-## 2. 技术栈（方案 A）
+## 2. 技术栈（React 零后端本地优先架构）
 
-- **前端框架**：`React` + `TypeScript` + `Vite` + `Tailwind CSS` + `lucide-react`
-- **本地存储**：`Dexie.js`（`dexie` + `dexie-react-hooks`，封装浏览器 `IndexedDB`）+ 设置页 JSON 一键导出/导入防丢备份
+- **前端框架**：`React 19` + `TypeScript` + `Vite` + `Tailwind CSS v4`（`@tailwindcss/vite`）+ `lucide-react`
+- **本地存储与同步预留**：
+  - `Dexie.js`（`dexie` + `dexie-react-hooks`，封装浏览器 `IndexedDB`）+ 设置页 JSON 一键导出/导入防丢备份
+  - 所有数据操作统一收敛至独立的 `src/lib/storage.ts` 读写层；所有记录一律采用 `crypto.randomUUID()` 主键与毫秒级 `updatedAt` 时间戳，为二期接入多端云同步预留无损演进接口
 - **离线与桌面化**：`vite-plugin-pwa`（支持 iOS Safari 添加到主屏幕独立全屏与断网秒开；后续可零改动接入 `Capacitor` 打包 iOS / Android）
 - **静态部署**：腾讯云 EdgeOne Pages（中国大陆直连，备选 Cloudflare Pages）
 
@@ -27,32 +29,32 @@
 
 ## 3. 开发推进清单（Checklist）
 
-- [x] **阶段 0：需求定稿与仓库初始化**
-  - 完成需求深挖与技术选型（见 `docs/decisions-plan-app.md`）
-  - 初始化独立 Git 代码库与 `AGENTS.md` 规范清单
-- [ ] **阶段 1：项目脚手架与本地数据库建模**
-  - 初始化 Vite + React + TypeScript + Tailwind CSS 工程
-  - 基于 `Dexie.js` 定义三张核心表：`categories`（计划分类及折叠/排序状态）、`items`（计划条目：标题、完成态、分类 ID、备注、快捷日期时间）、`inspirations`（灵感池条目）
-- [ ] **阶段 2：「计划清单」首页核心流**
+- [x] **阶段 0：需求定稿、技术选型与仓库初始化**
+  - 完成需求深挖与 React 零后端技术选型（见 `docs/decisions-plan-app.md`）
+  - 初始化独立 Git 代码库、`AGENTS.md` 与空白 `DESIGN.md`
+- [ ] **阶段 1：前端视觉与交互设计规范（`DESIGN.md`）**
+  - 在写代码前敲定排版、色彩体系、间距圆角、输入与勾选微动效规范并写入 `DESIGN.md`
+- [ ] **阶段 2：项目脚手架与本地数据库建模**
+  - 初始化 Vite + React 19 + TypeScript + Tailwind CSS v4 工程
+  - 基于 `Dexie.js` 与独立 `storage.ts` 层定义三张表：`categories`、`items`、`inspirations`（均含 `UUID` 与 `updatedAt`）
+- [ ] **阶段 3：「计划清单」首页核心流**
   - 单页可折叠分类流渲染与空状态引导
   - 分类新建/删除、分类内一句话极速新增条目
   - 条目点按打勾沉底、单条删除、分类内「清理已完成」
-- [ ] **阶段 3：条目事后细化面板**
+- [ ] **阶段 4：条目事后细化面板**
   - 点击条目展开轻量编辑抽屉：修改标题、切换分类、填写纯文本备注、快捷日期（今天/明天/周末/指定日）+ 时间点选
-- [ ] **阶段 4：「灵感」速记与转化闭环**
+- [ ] **阶段 5：「灵感」速记与转化闭环**
   - 底部常驻切换与一句话秒记灵感
   - 灵感一键「转入已有计划分类」或「创建为新计划分类」
-- [ ] **阶段 5：「设置」页与 PWA 手机端打磨**
+- [ ] **阶段 6：「设置」页、PWA 打磨与真浏览器验收**
   - JSON 全量数据一键导出备份与导入恢复、深浅色外观切换
   - 配置 `vite-plugin-pwa` 图标与离线缓存，适配 iOS 安全区与软键盘弹起
-- [ ] **阶段 6：界面减法审查与真浏览器验证**
-  - 执行界面减法自检（字号不超过 4 档、无冗余装饰）
-  - 通过自动化测试与真浏览器移动端视口交互截图验证后交差
+  - 对照 `DESIGN.md` 执行 `de-slop` 减法审查，完成自动化测试与移动端视口截图验证（`prove-it`）
 
 ---
 
 ## 4. 代码与协作约束
 
-- **单一事实来源**：业务规则只写一处，不复制粘贴重复逻辑。
+- **单一事实来源**：业务规则只写一处，视觉规则只看 `DESIGN.md`。
 - **控制单文件体积**：单个源码文件不超过 5,000 token（约 20 KB），超出时按组件或逻辑模块拆分。
-- **拿证据交差**：每次完成一个阶段，必须跑通构建/测试并在真实浏览器模拟 iPhone 视口走查截图后再提交。
+- **拿证据交差**：每次完成阶段开发，必须跑通构建/测试并在真实浏览器模拟 iPhone 视口走查截图后再提交。
