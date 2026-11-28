@@ -32,7 +32,7 @@
 - [x] **阶段 0：需求定稿、技术选型与仓库初始化**
   - 完成需求深挖与 React 零后端技术选型（见 `docs/decisions-plan-app.md`）
   - 初始化独立 Git 代码库、`AGENTS.md` 与空白 `DESIGN.md`
-- [ ] **阶段 1：前端视觉与交互设计规范（`DESIGN.md`）**
+- [x] **阶段 1：前端视觉与交互设计规范（`DESIGN.md`）**
   - 在写代码前敲定排版、色彩体系、间距圆角、输入与勾选微动效规范并写入 `DESIGN.md`
 - [ ] **阶段 2：项目脚手架与本地数据库建模**
   - 初始化 Vite + React 19 + TypeScript + Tailwind CSS v4 工程
