@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { Drawer } from 'vaul'
-import { Download, Upload, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { toast } from 'sonner'
 import type { ThemeMode } from '../lib/types'
 import { getTodayStr } from '../lib/dateUtils'
@@ -26,6 +26,9 @@ export function SettingsSheet({
   onChangeTheme,
 }: SettingsSheetProps) {
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const isStandalone =
+    typeof window !== 'undefined' &&
+    window.matchMedia('(display-mode: standalone)').matches
 
   const handleExport = async () => {
     const payload = await exportBackup()
@@ -38,7 +41,7 @@ export function SettingsSheet({
     a.download = `plan-backup-${getTodayStr()}.json`
     a.click()
     URL.revokeObjectURL(url)
-    toast('备份文件已导出')
+    toast('备份已导出')
   }
 
   const handleImportFile = async (file: File) => {
@@ -92,10 +95,9 @@ export function SettingsSheet({
             </button>
           </div>
           <Drawer.Description className="sr-only">
-            调整外观与导入导出本地数据备份
+            调整外观与导入导出数据备份
           </Drawer.Description>
 
-          {/* Theme */}
           <div className="mt-5">
             <div className="mb-2 type-t4" style={{ color: 'var(--text-muted)' }}>
               外观
@@ -115,7 +117,6 @@ export function SettingsSheet({
                     style={{
                       backgroundColor: active ? 'var(--bg-elevated)' : 'transparent',
                       color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
-                      boxShadow: active ? '0 1px 2px rgba(0, 0, 0, 0.06)' : 'none',
                     }}
                   >
                     {opt.label}
@@ -125,36 +126,27 @@ export function SettingsSheet({
             </div>
           </div>
 
-          {/* Data Backup */}
           <div className="mt-5">
             <div className="mb-2 type-t4" style={{ color: 'var(--text-muted)' }}>
-              本地数据备份
+              数据备份
             </div>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => void handleExport()}
-                className="pressable hover-subtle flex items-center justify-center gap-2 rounded-[12px] py-2.5 type-t3"
-                style={{
-                  backgroundColor: 'var(--bg-subtle)',
-                  border: '1px solid var(--border-hairline)',
-                }}
+                className="pressable hover-subtle rounded-[12px] py-2.5 type-t3 font-medium"
+                style={{ backgroundColor: 'var(--bg-subtle)' }}
               >
-                <Download size={16} strokeWidth={1.75} />
-                <span>导出备份</span>
+                导出备份
               </button>
 
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="pressable hover-subtle flex items-center justify-center gap-2 rounded-[12px] py-2.5 type-t3"
-                style={{
-                  backgroundColor: 'var(--bg-subtle)',
-                  border: '1px solid var(--border-hairline)',
-                }}
+                className="pressable hover-subtle rounded-[12px] py-2.5 type-t3 font-medium"
+                style={{ backgroundColor: 'var(--bg-subtle)' }}
               >
-                <Upload size={16} strokeWidth={1.75} />
-                <span>恢复备份</span>
+                恢复备份
               </button>
               <input
                 ref={fileInputRef}
@@ -169,16 +161,11 @@ export function SettingsSheet({
             </div>
           </div>
 
-          {/* iOS Install Tip */}
-          <div
-            className="mt-5 rounded-[12px] p-3 type-t4"
-            style={{
-              backgroundColor: 'var(--bg-subtle)',
-              color: 'var(--text-secondary)',
-            }}
-          >
-            在 iPhone Safari 点击底部分享图标并选择「添加到主屏幕」，即可全屏离线秒开，且本地数据永久豁免浏览器 7 天清理限制。
-          </div>
+          {!isStandalone && (
+            <p className="mt-5 type-t4" style={{ color: 'var(--text-muted)' }}>
+              Safari 点「分享 → 添加到主屏幕」可全屏离线使用。
+            </p>
+          )}
         </Drawer.Content>
       </Drawer.Portal>
     </Drawer.Root>

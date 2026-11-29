@@ -79,11 +79,8 @@ export function CategorySection({
           <span className="truncate type-t2 font-semibold">{category.name}</span>
           {category.collapsed && activeItems.length > 0 && (
             <span
-              className="tabular shrink-0 rounded-full px-1.5 py-0.5 type-t4"
-              style={{
-                backgroundColor: 'var(--bg-subtle)',
-                color: 'var(--text-secondary)',
-              }}
+              className="tabular shrink-0 type-t4"
+              style={{ color: 'var(--text-muted)' }}
             >
               {activeItems.length}
             </span>
@@ -151,7 +148,7 @@ export function CategorySection({
                 type="text"
                 value={isAddingHere || focusedEmpty ? draftItemText : ''}
                 enterKeyHint="done"
-                placeholder={`在「${category.name}」记一条，回车即存…`}
+                placeholder="记一条…"
                 onFocus={() => {
                   setFocusedEmpty(true)
                   if (!isAddingHere) {
@@ -170,19 +167,6 @@ export function CategorySection({
                 }}
                 className="min-w-0 flex-1 bg-transparent py-2 type-t2 outline-none"
               />
-              {isAddingHere && draftItemText.trim().length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => onSubmitNewItem(category.id)}
-                  className="pressable shrink-0 rounded-[6px] px-2.5 py-1 type-t4"
-                  style={{
-                    backgroundColor: 'var(--accent-ink)',
-                    color: 'var(--accent-ink-fg)',
-                  }}
-                >
-                  存入
-                </button>
-              )}
             </div>
           )}
 

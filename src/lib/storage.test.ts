@@ -16,7 +16,7 @@ import {
   updateItemDetails,
   upgradeInspirationToCategory,
 } from './storage'
-import { formatDueDisplay } from './dateUtils'
+import { formatDueDisplay, getQuickDatePresets } from './dateUtils'
 
 describe('storage & real IndexedDB persistence', () => {
   let testDb: PlanAppDB
@@ -127,5 +127,13 @@ describe('storage & real IndexedDB persistence', () => {
       text: '明天 09:00',
       isOverdue: false,
     })
+  })
+
+  it('never generates duplicate dates across quick-date presets on any day of week', () => {
+    for (let day = 23; day <= 29; day++) {
+      const presets = getQuickDatePresets(new Date(2026, 10, day, 10, 0))
+      const uniqueValues = new Set(presets.map((p) => p.value))
+      expect(uniqueValues.size).toBe(3)
+    }
   })
 })

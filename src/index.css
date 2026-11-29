@@ -6,7 +6,7 @@
   --bg-subtle: rgba(0, 0, 0, 0.035);
   --bg-active: rgba(0, 0, 0, 0.06);
   --bg-hover: rgba(0, 0, 0, 0.04);
-  --bg-glass: rgba(250, 250, 250, 0.8);
+  --shadow-float: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.05);
   --text-primary: #111111;
   --text-secondary: #666666;
   --text-muted: #A1A1AA;
@@ -28,7 +28,7 @@
   --bg-subtle: rgba(255, 255, 255, 0.055);
   --bg-active: rgba(255, 255, 255, 0.09);
   --bg-hover: rgba(255, 255, 255, 0.05);
-  --bg-glass: rgba(10, 10, 10, 0.78);
+  --shadow-float: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 12px rgba(0, 0, 0, 0.3);
   --text-primary: #F4F4F5;
   --text-secondary: #A1A1AA;
   --text-muted: #52525B;

@@ -162,10 +162,7 @@ export function PlansView({
       {addingCategory && (
         <div
           className="mb-5 flex items-center gap-2 rounded-[12px] p-1.5 pl-3"
-          style={{
-            backgroundColor: 'var(--bg-subtle)',
-            border: '1px solid var(--border-hairline)',
-          }}
+          style={{ backgroundColor: 'var(--bg-subtle)' }}
         >
           <input
             ref={newCatInputRef}
@@ -174,6 +171,11 @@ export function PlansView({
             enterKeyHint="done"
             placeholder="分类名称，如：购物清单"
             onChange={(e) => setNewCategoryName(e.target.value)}
+            onBlur={() => {
+              if (!newCategoryName.trim()) {
+                setAddingCategory(false)
+              }
+            }}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 e.preventDefault()
@@ -187,23 +189,12 @@ export function PlansView({
           />
           <button
             type="button"
-            onClick={() => void handleCreateCategory()}
-            className="pressable rounded-[8px] px-3 py-1.5 type-t3 font-medium"
-            style={{
-              backgroundColor: 'var(--accent-ink)',
-              color: 'var(--accent-ink-fg)',
-            }}
-          >
-            添加
-          </button>
-          <button
-            type="button"
             aria-label="取消新建分类"
             onClick={() => {
               setAddingCategory(false)
               setNewCategoryName('')
             }}
-            className="pressable flex h-8 w-8 items-center justify-center rounded-[8px]"
+            className="pressable flex h-8 w-8 items-center justify-center rounded-[6px]"
             style={{ color: 'var(--text-muted)' }}
           >
             <X size={16} strokeWidth={1.75} />
@@ -212,23 +203,9 @@ export function PlansView({
       )}
 
       {categories.length === 0 ? (
-        <div className="py-20 text-center">
-          <p className="type-t3" style={{ color: 'var(--text-muted)' }}>
-            暂无计划分类
-          </p>
-          <button
-            type="button"
-            onClick={() => setAddingCategory(true)}
-            className="pressable mt-4 inline-flex items-center gap-1.5 rounded-[8px] px-4 py-2 type-t3 font-medium"
-            style={{
-              backgroundColor: 'var(--accent-ink)',
-              color: 'var(--accent-ink-fg)',
-            }}
-          >
-            <Plus size={16} strokeWidth={1.75} />
-            <span>新建第一个分类</span>
-          </button>
-        </div>
+        <p className="py-20 text-center type-t3" style={{ color: 'var(--text-muted)' }}>
+          还没有分类
+        </p>
       ) : (
         <div className="space-y-6 pt-1">
           {categories.map((cat) => (

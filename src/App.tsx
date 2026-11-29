@@ -48,7 +48,6 @@ export function App() {
           inspirations={inspirations}
           categories={categories}
           onOpenSettings={() => setSettingsOpen(true)}
-          onSwitchToPlans={() => setActiveTab('plans')}
         />
       )}
 

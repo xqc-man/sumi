@@ -25,6 +25,40 @@ export function getThisWeekendStr(now: Date = new Date()): string {
   return toLocalDateStr(d)
 }
 
+export function getNextMondayStr(now: Date = new Date()): string {
+  const day = now.getDay()
+  const daysUntilMonday = day === 0 ? 1 : 8 - day
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + daysUntilMonday)
+  return toLocalDateStr(d)
+}
+
+export function getQuickDatePresets(
+  now: Date = new Date()
+): { label: string; value: string }[] {
+  const today = getTodayStr(now)
+  const tomorrow = getTomorrowStr(now)
+  const day = now.getDay() // 0 Sun .. 6 Sat
+
+  let third: { label: string; value: string }
+  if (day === 5 || day === 6) {
+    // Fri or Sat: tomorrow is already weekend, offer next Monday
+    third = { label: '下周一', value: getNextMondayStr(now) }
+  } else if (day === 0) {
+    // Sun: tomorrow is Monday, offer upcoming Saturday (+6 days)
+    const sat = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 6)
+    third = { label: '周六', value: toLocalDateStr(sat) }
+  } else {
+    // Mon..Thu: upcoming Saturday (+2..+5 days)
+    third = { label: '本周末', value: getThisWeekendStr(now) }
+  }
+
+  return [
+    { label: '今天', value: today },
+    { label: '明天', value: tomorrow },
+    third,
+  ]
+}
+
 export interface DueDisplay {
   text: string
   isOverdue: boolean

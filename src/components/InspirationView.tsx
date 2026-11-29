@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, CornerDownLeft, FolderPlus, Settings, Trash2 } from 'lucide-react'
+import { ArrowUpRight, FolderPlus, Settings, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import type { Inspiration, PlanCategory } from '../lib/types'
 import { formatTimestamp } from '../lib/dateUtils'
@@ -18,14 +18,12 @@ interface InspirationViewProps {
   inspirations: Inspiration[]
   categories: PlanCategory[]
   onOpenSettings: () => void
-  onSwitchToPlans: () => void
 }
 
 export function InspirationView({
   inspirations,
   categories,
   onOpenSettings,
-  onSwitchToPlans,
 }: InspirationViewProps) {
   const [draft, setDraft] = useState('')
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
@@ -84,12 +82,8 @@ export function InspirationView({
     setOpenMenuId(null)
     const result = await upgradeInspirationToCategory(ins.id)
     if (!result) return
-    toast(`已新建计划分类「${result.category.name}」`, {
+    toast(`已新建分类「${result.category.name}」`, {
       action: {
-        label: '查看',
-        onClick: onSwitchToPlans,
-      },
-      cancel: {
         label: '撤销',
         onClick: () => {
           void undoUpgradeInspirationToCategory(result)
@@ -127,10 +121,7 @@ export function InspirationView({
       {/* Instant Capture Input */}
       <div
         className="flex items-center gap-2 rounded-[12px] p-1.5 pl-3.5"
-        style={{
-          backgroundColor: 'var(--bg-subtle)',
-          border: '1px solid var(--border-hairline)',
-        }}
+        style={{ backgroundColor: 'var(--bg-subtle)' }}
       >
         <input
           ref={inputRef}
@@ -147,31 +138,10 @@ export function InspirationView({
           }}
           className="min-w-0 flex-1 bg-transparent py-2 type-t2 outline-none"
         />
-        {draft.trim().length > 0 && (
-          <button
-            type="button"
-            aria-label="保存灵感"
-            onClick={() => void handleAdd()}
-            className="pressable flex h-8 items-center gap-1 rounded-[8px] px-3 type-t4"
-            style={{
-              backgroundColor: 'var(--accent-ink)',
-              color: 'var(--accent-ink-fg)',
-            }}
-          >
-            <CornerDownLeft size={13} strokeWidth={2} />
-            <span>记下</span>
-          </button>
-        )}
       </div>
 
       {/* Inspiration Stream */}
-      {inspirations.length === 0 ? (
-        <div className="py-20 text-center">
-          <p className="type-t3" style={{ color: 'var(--text-muted)' }}>
-            闪现的想法先记在这里，之后可一键转入计划。
-          </p>
-        </div>
-      ) : (
+      {inspirations.length > 0 && (
         <ul className="mt-4 list-none p-0">
           {inspirations.map((ins) => {
             const isMenuOpen = openMenuId === ins.id
@@ -246,10 +216,11 @@ export function InspirationView({
 
                     {isMenuOpen && (
                       <div
-                        className="origin-popover absolute right-0 top-8 z-30 min-w-[184px] rounded-[12px] p-1 shadow-lg"
+                        className="origin-popover absolute right-0 top-8 z-30 min-w-[168px] rounded-[12px] p-1"
                         style={{
                           backgroundColor: 'var(--bg-elevated)',
                           border: '1px solid var(--border-hairline)',
+                          boxShadow: 'var(--shadow-float)',
                         }}
                       >
                         {categories.length > 0 && (
@@ -259,14 +230,9 @@ export function InspirationView({
                                 key={cat.id}
                                 type="button"
                                 onClick={() => void handleMoveToCategory(ins, cat)}
-                                className="pressable hover-subtle flex w-full items-center justify-between rounded-[8px] px-2.5 py-2 text-left type-t3"
+                                className="pressable hover-subtle flex w-full items-center rounded-[8px] px-2.5 py-2 text-left type-t3"
                               >
                                 <span className="truncate">{cat.name}</span>
-                                <ArrowUpRight
-                                  size={14}
-                                  strokeWidth={1.75}
-                                  style={{ color: 'var(--text-muted)' }}
-                                />
                               </button>
                             ))}
                           </div>
@@ -287,7 +253,7 @@ export function InspirationView({
                             style={{ color: 'var(--text-secondary)' }}
                           >
                             <FolderPlus size={15} strokeWidth={1.75} />
-                            <span>升级为新计划分类</span>
+                            <span>存为新分类</span>
                           </button>
                         </div>
                       </div>

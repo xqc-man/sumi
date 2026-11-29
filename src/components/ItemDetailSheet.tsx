@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Drawer } from 'vaul'
-import { Calendar, Clock, Trash2, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { toast } from 'sonner'
 import type { PlanCategory, PlanItem } from '../lib/types'
-import { getThisWeekendStr, getTodayStr, getTomorrowStr } from '../lib/dateUtils'
+import { getQuickDatePresets, getTodayStr } from '../lib/dateUtils'
 import { removeItem, restoreItems, updateItemDetails } from '../lib/storage'
 
 interface ItemDetailSheetProps {
@@ -30,8 +30,8 @@ export function ItemDetailSheet({
   }, [item?.id])
 
   const today = getTodayStr()
-  const tomorrow = getTomorrowStr()
-  const weekend = getThisWeekendStr()
+  const datePresets = getQuickDatePresets()
+  const presetDateValues = new Set(datePresets.map((p) => p.value))
 
   const handleTitleBlur = () => {
     if (!item) return
@@ -86,10 +86,7 @@ export function ItemDetailSheet({
   }
 
   const isCustomDate =
-    Boolean(item?.dueDate) &&
-    item?.dueDate !== today &&
-    item?.dueDate !== tomorrow &&
-    item?.dueDate !== weekend
+    Boolean(item?.dueDate) && !presetDateValues.has(item?.dueDate ?? '')
 
   const isCustomTime =
     Boolean(item?.dueTime) && !PRESET_TIMES.includes(item?.dueTime ?? '')
@@ -113,7 +110,6 @@ export function ItemDetailSheet({
             补充分类、备注与日期时间
           </Drawer.Description>
 
-          {/* Drag Handle */}
           <div
             className="mx-auto mb-3 h-1 w-9 rounded-full"
             style={{ backgroundColor: 'var(--border-strong)' }}
@@ -121,7 +117,6 @@ export function ItemDetailSheet({
 
           {item && (
             <div>
-              {/* Title + Close */}
               <div className="flex items-center gap-2">
                 <input
                   type="text"
@@ -147,20 +142,18 @@ export function ItemDetailSheet({
                 </button>
               </div>
 
-              {/* Plain-text Note */}
               <textarea
-                rows={3}
+                rows={2}
                 value={note}
-                placeholder="补充备注…"
+                placeholder="备注…"
                 onChange={(e) => handleNoteChange(e.target.value)}
-                className="mt-2.5 w-full resize-none rounded-[12px] p-3 type-t2 outline-none"
+                className="mt-2 w-full resize-none rounded-[12px] p-3 type-t2 outline-none"
                 style={{ backgroundColor: 'var(--bg-subtle)' }}
               />
 
-              {/* Category Chips */}
-              <div className="mt-4">
-                <div className="mb-2 type-t4" style={{ color: 'var(--text-muted)' }}>
-                  所属分类
+              <div className="mt-3.5">
+                <div className="mb-1.5 type-t4" style={{ color: 'var(--text-muted)' }}>
+                  分类
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {categories.map((cat) => {
@@ -189,17 +182,12 @@ export function ItemDetailSheet({
                 </div>
               </div>
 
-              {/* Quick Date Chips */}
-              <div className="mt-4">
-                <div className="mb-2 type-t4" style={{ color: 'var(--text-muted)' }}>
+              <div className="mt-3.5">
+                <div className="mb-1.5 type-t4" style={{ color: 'var(--text-muted)' }}>
                   日期
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  {[
-                    { label: '今天', value: today },
-                    { label: '明天', value: tomorrow },
-                    { label: '本周末', value: weekend },
-                  ].map((preset) => {
+                  {datePresets.map((preset) => {
                     const active = item.dueDate === preset.value
                     return (
                       <button
@@ -222,7 +210,7 @@ export function ItemDetailSheet({
                   })}
 
                   <label
-                    className="pressable relative inline-flex cursor-pointer items-center gap-1 rounded-[8px] px-3 py-1.5 tabular type-t3"
+                    className="pressable relative inline-flex cursor-pointer items-center rounded-[8px] px-3 py-1.5 tabular type-t3"
                     style={{
                       backgroundColor: isCustomDate
                         ? 'var(--accent-ink)'
@@ -232,7 +220,6 @@ export function ItemDetailSheet({
                         : 'var(--text-secondary)',
                     }}
                   >
-                    <Calendar size={14} strokeWidth={1.75} />
                     <span>{isCustomDate ? item.dueDate : '选日期'}</span>
                     <input
                       type="date"
@@ -255,10 +242,9 @@ export function ItemDetailSheet({
                 </div>
               </div>
 
-              {/* Quick Time Chips */}
-              <div className="mt-4">
-                <div className="mb-2 type-t4" style={{ color: 'var(--text-muted)' }}>
-                  时间{!item.dueDate ? '（点选将默认设为今天）' : ''}
+              <div className="mt-3.5">
+                <div className="mb-1.5 type-t4" style={{ color: 'var(--text-muted)' }}>
+                  时间
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
                   {PRESET_TIMES.map((t) => {
@@ -284,7 +270,7 @@ export function ItemDetailSheet({
                   })}
 
                   <label
-                    className="pressable relative inline-flex cursor-pointer items-center gap-1 rounded-[8px] px-3 py-1.5 tabular type-t3"
+                    className="pressable relative inline-flex cursor-pointer items-center rounded-[8px] px-3 py-1.5 tabular type-t3"
                     style={{
                       backgroundColor: isCustomTime
                         ? 'var(--accent-ink)'
@@ -294,7 +280,6 @@ export function ItemDetailSheet({
                         : 'var(--text-secondary)',
                     }}
                   >
-                    <Clock size={14} strokeWidth={1.75} />
                     <span>{isCustomTime ? item.dueTime : '选时间'}</span>
                     <input
                       type="time"
@@ -311,25 +296,23 @@ export function ItemDetailSheet({
                       className="pressable rounded-[8px] px-2.5 py-1.5 type-t4"
                       style={{ color: 'var(--text-muted)' }}
                     >
-                      不设时间
+                      清除
                     </button>
                   )}
                 </div>
               </div>
 
-              {/* Bottom Delete Row */}
               <div
-                className="mt-5 flex justify-end pt-3"
+                className="mt-4 flex justify-end pt-3"
                 style={{ borderTop: '1px solid var(--border-hairline)' }}
               >
                 <button
                   type="button"
                   onClick={() => void handleDelete()}
-                  className="pressable flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 type-t3"
+                  className="pressable rounded-[8px] px-3 py-1.5 type-t3"
                   style={{ color: 'var(--accent-overdue)' }}
                 >
-                  <Trash2 size={15} strokeWidth={1.75} />
-                  <span>删除此事项</span>
+                  删除
                 </button>
               </div>
             </div>
