@@ -7,7 +7,7 @@ import {
   createInspiration,
   moveInspirationToCategory,
   removeInspiration,
-  restoreInspiration,
+  restoreTrashEntry,
   undoMoveInspirationToCategory,
   undoUpgradeInspirationToCategory,
   updateInspiration,
@@ -29,6 +29,7 @@ export function InspirationView({
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editingText, setEditingText] = useState('')
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -43,6 +44,12 @@ export function InspirationView({
     return () => document.removeEventListener('pointerdown', handleOutside)
   }, [openMenuId])
 
+  useEffect(() => {
+    if (!confirmDeleteId) return
+    const timer = window.setTimeout(() => setConfirmDeleteId(null), 3500)
+    return () => window.clearTimeout(timer)
+  }, [confirmDeleteId])
+
   const handleAdd = async () => {
     const trimmed = draft.trim()
     if (!trimmed) return
@@ -52,13 +59,19 @@ export function InspirationView({
   }
 
   const handleDelete = async (ins: Inspiration) => {
+    if (confirmDeleteId !== ins.id) {
+      setConfirmDeleteId(ins.id)
+      setOpenMenuId(null)
+      return
+    }
+    setConfirmDeleteId(null)
     const removed = await removeInspiration(ins.id)
     if (!removed) return
-    toast('已删除灵感', {
+    toast('灵感已移入回收站', {
       action: {
         label: '撤销',
         onClick: () => {
-          void restoreInspiration(removed)
+          void restoreTrashEntry('inspiration', ins.id)
         },
       },
     })
@@ -146,6 +159,7 @@ export function InspirationView({
           {inspirations.map((ins) => {
             const isMenuOpen = openMenuId === ins.id
             const isEditing = editingId === ins.id
+            const isConfirmingDelete = confirmDeleteId === ins.id
 
             return (
               <li
@@ -192,27 +206,53 @@ export function InspirationView({
                   </span>
 
                   <div className="relative flex items-center gap-1" data-ins-menu>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setOpenMenuId((prev) => (prev === ins.id ? null : ins.id))
-                      }
-                      className="pressable hover-subtle flex items-center gap-1 rounded-[6px] px-2 py-1 type-t4"
-                      style={{ color: 'var(--text-secondary)' }}
-                    >
-                      <ArrowUpRight size={13} strokeWidth={1.75} />
-                      <span>转入计划</span>
-                    </button>
+                    {isConfirmingDelete ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => void handleDelete(ins)}
+                          className="pressable rounded-[6px] px-2 py-1 type-t4"
+                          style={{
+                            backgroundColor: 'var(--accent-overdue)',
+                            color: '#FFFFFF',
+                          }}
+                        >
+                          确认删除
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="pressable rounded-[6px] px-2 py-1 type-t4"
+                          style={{ color: 'var(--text-secondary)' }}
+                        >
+                          取消
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setOpenMenuId((prev) => (prev === ins.id ? null : ins.id))
+                          }
+                          className="pressable hover-subtle flex items-center gap-1 rounded-[6px] px-2 py-1 type-t4"
+                          style={{ color: 'var(--text-secondary)' }}
+                        >
+                          <ArrowUpRight size={13} strokeWidth={1.75} />
+                          <span>转入计划</span>
+                        </button>
 
-                    <button
-                      type="button"
-                      aria-label="删除灵感"
-                      onClick={() => void handleDelete(ins)}
-                      className="pressable hover-subtle flex h-7 w-7 items-center justify-center rounded-[6px]"
-                      style={{ color: 'var(--text-muted)' }}
-                    >
-                      <Trash2 size={14} strokeWidth={1.75} />
-                    </button>
+                        <button
+                          type="button"
+                          aria-label="删除灵感"
+                          onClick={() => void handleDelete(ins)}
+                          className="pressable hover-subtle flex h-7 w-7 items-center justify-center rounded-[6px]"
+                          style={{ color: 'var(--text-muted)' }}
+                        >
+                          <Trash2 size={14} strokeWidth={1.75} />
+                        </button>
+                      </>
+                    )}
 
                     {isMenuOpen && (
                       <div

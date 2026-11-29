@@ -5,6 +5,7 @@ export interface PlanCategory {
   sortOrder: number
   createdAt: number
   updatedAt: number
+  deletedAt?: number
 }
 
 export interface PlanItem {
@@ -19,6 +20,8 @@ export interface PlanItem {
   sortOrder: number
   createdAt: number
   updatedAt: number
+  deletedAt?: number
+  deletedWithCategory?: boolean
 }
 
 export interface Inspiration {
@@ -26,6 +29,7 @@ export interface Inspiration {
   content: string
   createdAt: number
   updatedAt: number
+  deletedAt?: number
 }
 
 export interface BackupPayload {
@@ -35,6 +39,11 @@ export interface BackupPayload {
   items: PlanItem[]
   inspirations: Inspiration[]
 }
+
+export type TrashEntry =
+  | { kind: 'category'; id: string; title: string; subtitle?: string; deletedAt: number }
+  | { kind: 'item'; id: string; title: string; subtitle?: string; deletedAt: number }
+  | { kind: 'inspiration'; id: string; title: string; subtitle?: string; deletedAt: number }
 
 export type ThemeMode = 'system' | 'light' | 'dark'
 export type ActiveTab = 'plans' | 'inspirations'

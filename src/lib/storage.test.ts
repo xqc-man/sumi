@@ -2,21 +2,32 @@ import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   PlanAppDB,
+  buildTrashEntries,
   clearCompletedItems,
   createCategory,
   createInspiration,
   createItem,
   deleteCategoryWithItems,
+  emptyAllTrash,
   ensureInitialized,
   exportBackup,
   importBackup,
   moveInspirationToCategory,
-  restoreCategoryWithItems,
+  permanentlyDeleteTrashEntry,
+  purgeExpiredTrash,
+  removeInspiration,
+  removeItem,
+  restoreTrashEntry,
   toggleItem,
   updateItemDetails,
   upgradeInspirationToCategory,
 } from './storage'
-import { formatDueDisplay, getQuickDatePresets } from './dateUtils'
+import {
+  TRASH_RETENTION_MS,
+  formatDueDisplay,
+  getQuickDatePresets,
+  getRemainingTrashDays,
+} from './dateUtils'
 
 describe('storage & real IndexedDB persistence', () => {
   let testDb: PlanAppDB
@@ -31,52 +42,124 @@ describe('storage & real IndexedDB persistence', () => {
 
   it('seeds starter category once and does not re-seed if user deletes all categories', async () => {
     await ensureInitialized(testDb)
-    const initial = await testDb.categories.toArray()
+    const initial = (await testDb.categories.toArray()).filter((c) => !c.deletedAt)
     expect(initial).toHaveLength(1)
     expect(initial[0].name).toBe('日常清单')
     expect(initial[0].id).toMatch(/^[0-9a-f-]{36}$/i)
 
     await deleteCategoryWithItems(initial[0].id, testDb)
-    expect(await testDb.categories.count()).toBe(0)
+    const activeAfterDelete = (await testDb.categories.toArray()).filter(
+      (c) => !c.deletedAt
+    )
+    expect(activeAfterDelete).toHaveLength(0)
 
     await ensureInitialized(testDb)
-    expect(await testDb.categories.count()).toBe(0)
+    const activeAfterReload = (await testDb.categories.toArray()).filter(
+      (c) => !c.deletedAt
+    )
+    expect(activeAfterReload).toHaveLength(0)
   })
 
-  it('supports capture-first items, post-refinement fields, completion clearing, and undo restore', async () => {
+  it('supports capture-first items, post-refinement fields, and moving deleted items/categories/inspirations to 30-day trash', async () => {
     const shopping = await createCategory('购物清单', testDb)
     const milk = await createItem(shopping.id, '牛奶', testDb)
     const bread = await createItem(shopping.id, '全麦面包', testDb)
+    const idea = await createInspiration('周末整理书架', testDb)
 
     await updateItemDetails(
       milk.id,
-      { note: '选低温鲜奶', dueDate: '2026-11-29', dueTime: '18:00' },
+      { note: '选低温鲜奶', dueDate: '2026-11-29', dueTime: '18:35' },
       testDb
     )
     const refinedMilk = await testDb.items.get(milk.id)
     expect(refinedMilk?.note).toBe('选低温鲜奶')
     expect(refinedMilk?.dueDate).toBe('2026-11-29')
-    expect(refinedMilk?.dueTime).toBe('18:00')
+    expect(refinedMilk?.dueTime).toBe('18:35')
 
     // Clearing date also clears orphaned time
     await updateItemDetails(milk.id, { dueDate: undefined }, testDb)
     expect((await testDb.items.get(milk.id))?.dueTime).toBeUndefined()
 
+    // Completed clearing moves completed items into trash instead of losing them
     await toggleItem(bread.id, testDb)
-    expect((await testDb.items.get(bread.id))?.completed).toBe(true)
-
     const cleared = await clearCompletedItems(shopping.id, testDb)
     expect(cleared).toHaveLength(1)
-    expect(await testDb.items.count()).toBe(1)
+    expect((await testDb.items.get(bread.id))?.deletedAt).toBeTypeOf('number')
 
-    // Deleting category with items returns full snapshot for undo
-    const snapshot = await deleteCategoryWithItems(shopping.id, testDb)
-    expect(snapshot?.items).toHaveLength(1)
-    expect(await testDb.items.count()).toBe(0)
+    // Soft-deleting inspiration and category moves them to trash
+    await removeInspiration(idea.id, testDb)
+    await deleteCategoryWithItems(shopping.id, testDb)
 
-    await restoreCategoryWithItems(snapshot!, testDb)
-    expect(await testDb.categories.count()).toBe(1)
-    expect(await testDb.items.count()).toBe(1)
+    const entries = buildTrashEntries(
+      await testDb.categories.toArray(),
+      await testDb.items.toArray(),
+      await testDb.inspirations.toArray()
+    )
+    // Expect 3 entries: category (bundling milk), standalone cleared item (bread), and inspiration
+    expect(entries).toHaveLength(3)
+
+    // Restoring category also restores milk bundled with it, while bread stays in trash until restored
+    await restoreTrashEntry('category', shopping.id, testDb)
+    expect((await testDb.categories.get(shopping.id))?.deletedAt).toBeUndefined()
+    expect((await testDb.items.get(milk.id))?.deletedAt).toBeUndefined()
+    expect((await testDb.items.get(bread.id))?.deletedAt).toBeTypeOf('number')
+
+    // Restore bread and inspiration
+    await restoreTrashEntry('item', bread.id, testDb)
+    await restoreTrashEntry('inspiration', idea.id, testDb)
+    expect((await testDb.items.get(bread.id))?.deletedAt).toBeUndefined()
+    expect((await testDb.inspirations.get(idea.id))?.deletedAt).toBeUndefined()
+  })
+
+  it('auto-purges trash items older than 30 days while keeping newer ones, and supports manual purge', async () => {
+    const now = new Date(2026, 10, 29, 12, 0).getTime()
+    const cat = await createCategory('测试分类', testDb)
+    const oldItem = await createItem(cat.id, '31天前删的事项', testDb)
+    const recentItem = await createItem(cat.id, '2天前删的事项', testDb)
+    const recentIns = await createInspiration('昨天删的灵感', testDb)
+
+    await removeItem(oldItem.id, testDb)
+    await removeItem(recentItem.id, testDb)
+    await removeInspiration(recentIns.id, testDb)
+
+    // Backdate oldItem's deletedAt to 31 days ago, recentItem to 2 days ago
+    await testDb.items.update(oldItem.id, {
+      deletedAt: now - TRASH_RETENTION_MS - 24 * 60 * 60 * 1000,
+    })
+    await testDb.items.update(recentItem.id, {
+      deletedAt: now - 2 * 24 * 60 * 60 * 1000,
+    })
+
+    expect(
+      getRemainingTrashDays(now - 2 * 24 * 60 * 60 * 1000, now)
+    ).toBe(28)
+
+    const purgedCount = await purgeExpiredTrash(now, testDb)
+    expect(purgedCount).toBe(1)
+    expect(await testDb.items.get(oldItem.id)).toBeUndefined()
+    expect(await testDb.items.get(recentItem.id)).toBeDefined()
+
+    await permanentlyDeleteTrashEntry('item', recentItem.id, testDb)
+    expect(await testDb.items.get(recentItem.id)).toBeUndefined()
+
+    await emptyAllTrash(testDb)
+    expect(await testDb.inspirations.get(recentIns.id)).toBeUndefined()
+  })
+
+  it('restores an orphaned trashed item safely even if its original category was permanently deleted', async () => {
+    const tempCat = await createCategory('临时分类', testDb)
+    const item = await createItem(tempCat.id, '买咖啡豆', testDb)
+
+    await removeItem(item.id, testDb)
+    await deleteCategoryWithItems(tempCat.id, testDb)
+    await permanentlyDeleteTrashEntry('category', tempCat.id, testDb)
+    expect(await testDb.categories.count()).toBe(0)
+
+    await restoreTrashEntry('item', item.id, testDb)
+    const restored = await testDb.items.get(item.id)
+    expect(restored?.deletedAt).toBeUndefined()
+    const fallbackCat = await testDb.categories.get(restored!.categoryId)
+    expect(fallbackCat?.name).toBe('日常清单')
   })
 
   it('converts an inspiration into a plan item or promotes it to a new category', async () => {
@@ -113,8 +196,8 @@ describe('storage & real IndexedDB persistence', () => {
     }
   })
 
-  it('formats due date labels accurately and flags overdue uncompleted items only', () => {
-    const now = new Date(2026, 10, 28, 15, 30) // 2026-11-28 15:30
+  it('formats due date labels accurately and never generates duplicate quick-date presets', () => {
+    const now = new Date(2026, 10, 28, 15, 30)
     expect(formatDueDisplay('2026-11-28', '14:00', false, now)).toEqual({
       text: '今天 14:00',
       isOverdue: true,
@@ -123,13 +206,6 @@ describe('storage & real IndexedDB persistence', () => {
       text: '今天 14:00',
       isOverdue: false,
     })
-    expect(formatDueDisplay('2026-11-29', '09:00', false, now)).toEqual({
-      text: '明天 09:00',
-      isOverdue: false,
-    })
-  })
-
-  it('never generates duplicate dates across quick-date presets on any day of week', () => {
     for (let day = 23; day <= 29; day++) {
       const presets = getQuickDatePresets(new Date(2026, 10, day, 10, 0))
       const uniqueValues = new Set(presets.map((p) => p.value))

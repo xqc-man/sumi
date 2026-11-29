@@ -8,8 +8,7 @@ import {
   createItem,
   deleteCategoryWithItems,
   removeItem,
-  restoreCategoryWithItems,
-  restoreItems,
+  restoreTrashEntry,
   toggleCategoryCollapse,
   toggleItem,
 } from '../lib/storage'
@@ -76,11 +75,11 @@ export function PlansView({
   const handleDeleteItem = async (item: PlanItem) => {
     const removed = await removeItem(item.id)
     if (!removed) return
-    toast('已删除事项', {
+    toast('已移入回收站', {
       action: {
         label: '撤销',
         onClick: () => {
-          void restoreItems([removed])
+          void restoreTrashEntry('item', item.id)
         },
       },
     })
@@ -89,29 +88,30 @@ export function PlansView({
   const handleClearCompleted = async (categoryId: string) => {
     const cleared = await clearCompletedItems(categoryId)
     if (cleared.length === 0) return
-    toast(`已清理 ${cleared.length} 项已完成`, {
+    toast(`已移入回收站 (${cleared.length})`, {
       action: {
         label: '撤销',
         onClick: () => {
-          void restoreItems(cleared)
+          void Promise.all(cleared.map((i) => restoreTrashEntry('item', i.id)))
         },
       },
     })
   }
 
-  const handleDeleteCategory = async (cat: PlanCategory, itemCount: number) => {
-    if (itemCount > 0 && confirmDeleteCatId !== cat.id) {
+  const handleDeleteCategory = async (cat: PlanCategory) => {
+    // Always require confirmation first, even when category has 0 items
+    if (confirmDeleteCatId !== cat.id) {
       setConfirmDeleteCatId(cat.id)
       return
     }
     setConfirmDeleteCatId(null)
-    const snapshot = await deleteCategoryWithItems(cat.id)
-    if (!snapshot) return
-    toast(`已删除「${cat.name}」`, {
+    const deleted = await deleteCategoryWithItems(cat.id)
+    if (!deleted) return
+    toast(`「${cat.name}」已移入回收站`, {
       action: {
         label: '撤销',
         onClick: () => {
-          void restoreCategoryWithItems(snapshot)
+          void restoreTrashEntry('category', cat.id)
         },
       },
     })
@@ -239,9 +239,7 @@ export function PlansView({
               onOpenItem={onOpenItem}
               onDeleteItem={(item) => void handleDeleteItem(item)}
               onClearCompleted={(id) => void handleClearCompleted(id)}
-              onRequestDeleteCategory={(c, count) =>
-                void handleDeleteCategory(c, count)
-              }
+              onRequestDeleteCategory={(c) => void handleDeleteCategory(c)}
               onCancelDeleteCategory={() => setConfirmDeleteCatId(null)}
             />
           ))}

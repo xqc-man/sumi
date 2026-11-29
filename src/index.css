@@ -12,10 +12,11 @@
   --text-muted: #A1A1AA;
   --border-hairline: rgba(0, 0, 0, 0.06);
   --border-strong: rgba(0, 0, 0, 0.14);
+  --sheet-border-top: transparent;
   --accent-ink: #111111;
   --accent-ink-fg: #FFFFFF;
   --accent-overdue: #DC2626;
-  --scrim: rgba(0, 0, 0, 0.28);
+  --scrim: rgba(0, 0, 0, 0.44);
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
@@ -34,10 +35,11 @@
   --text-muted: #52525B;
   --border-hairline: rgba(255, 255, 255, 0.08);
   --border-strong: rgba(255, 255, 255, 0.18);
+  --sheet-border-top: rgba(255, 255, 255, 0.08);
   --accent-ink: #F4F4F5;
   --accent-ink-fg: #0A0A0A;
   --accent-overdue: #F87171;
-  --scrim: rgba(0, 0, 0, 0.6);
+  --scrim: rgba(0, 0, 0, 0.65);
 }
 
 html {
@@ -58,6 +60,7 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overscroll-behavior: none;
+  overflow-x: hidden;
 }
 
 input,
@@ -80,6 +83,15 @@ a,
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+}
+
+button:focus:not(:focus-visible) {
+  outline: none;
+}
+
+button:focus-visible {
+  outline: 1.5px solid var(--border-strong);
+  outline-offset: 2px;
 }
 
 /* Strict 4-step typography scale from DESIGN.md */
@@ -118,6 +130,7 @@ a,
   transition:
     transform 120ms var(--ease-out),
     background-color 120ms var(--ease-out),
+    color 120ms var(--ease-out),
     opacity 120ms var(--ease-out);
 }
 
@@ -139,6 +152,55 @@ a,
   .hover-subtle:hover {
     background-color: var(--bg-hover);
   }
+}
+
+/* View switch directional slide + fade (consistent with drawer curve) */
+@keyframes viewSlideFromRight {
+  from {
+    opacity: 0;
+    transform: translate3d(18px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes viewSlideFromLeft {
+  from {
+    opacity: 0;
+    transform: translate3d(-18px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes viewFadeOnly {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.view-enter-right {
+  animation: viewSlideFromRight 240ms var(--ease-drawer) both;
+}
+
+.view-enter-left {
+  animation: viewSlideFromLeft 240ms var(--ease-drawer) both;
+}
+
+/* Dim background content when bottom drawer is open so dark elements don't bleed at sheet edge */
+.app-shell-base {
+  transition: opacity 200ms var(--ease-out);
+}
+
+.app-shell-dimmed {
+  opacity: 0.32;
 }
 
 /* Origin-aware popover enter transition */
@@ -179,11 +241,17 @@ a,
   .pressable,
   .surface-interactive,
   .origin-popover,
-  .chevron-icon {
+  .chevron-icon,
+  .dock-indicator {
     transition: opacity 150ms ease, background-color 150ms ease !important;
   }
 
   .pressable:active {
     transform: none !important;
+  }
+
+  .view-enter-right,
+  .view-enter-left {
+    animation: viewFadeOnly 150ms ease both !important;
   }
 }

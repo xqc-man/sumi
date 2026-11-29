@@ -18,7 +18,7 @@ interface CategorySectionProps {
   onOpenItem: (itemId: string) => void
   onDeleteItem: (item: PlanItem) => void
   onClearCompleted: (categoryId: string) => void
-  onRequestDeleteCategory: (cat: PlanCategory, itemCount: number) => void
+  onRequestDeleteCategory: (cat: PlanCategory) => void
   onCancelDeleteCategory: () => void
 }
 
@@ -42,12 +42,26 @@ export function CategorySection({
 }: CategorySectionProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [focusedEmpty, setFocusedEmpty] = useState(false)
+  const [confirmItemId, setConfirmItemId] = useState<string | null>(null)
+  const [confirmClear, setConfirmClear] = useState(false)
 
   useEffect(() => {
     if (isAddingHere) {
       inputRef.current?.focus()
     }
   }, [isAddingHere])
+
+  useEffect(() => {
+    if (!confirmItemId) return
+    const timer = window.setTimeout(() => setConfirmItemId(null), 3500)
+    return () => window.clearTimeout(timer)
+  }, [confirmItemId])
+
+  useEffect(() => {
+    if (!confirmClear) return
+    const timer = window.setTimeout(() => setConfirmClear(false), 3500)
+    return () => window.clearTimeout(timer)
+  }, [confirmClear])
 
   const activeItems = items
     .filter((i) => !i.completed)
@@ -92,7 +106,7 @@ export function CategorySection({
             <div className="flex items-center gap-1">
               <button
                 type="button"
-                onClick={() => onRequestDeleteCategory(category, items.length)}
+                onClick={() => onRequestDeleteCategory(category)}
                 className="pressable rounded-[6px] px-2 py-1 type-t4"
                 style={{
                   backgroundColor: 'var(--accent-overdue)',
@@ -124,7 +138,7 @@ export function CategorySection({
               <button
                 type="button"
                 aria-label={`删除分类${category.name}`}
-                onClick={() => onRequestDeleteCategory(category, items.length)}
+                onClick={() => onRequestDeleteCategory(category)}
                 className="pressable hover-subtle flex h-8 w-8 items-center justify-center rounded-[8px]"
                 style={{ color: 'var(--text-muted)' }}
               >
@@ -179,6 +193,7 @@ export function CategorySection({
                   item.completed
                 )
                 const hasMeta = Boolean(dueInfo || item.note.trim())
+                const isConfirmingItem = confirmItemId === item.id
 
                 return (
                   <li
@@ -260,15 +275,42 @@ export function CategorySection({
                       )}
                     </button>
 
-                    <button
-                      type="button"
-                      aria-label={`删除事项「${item.title}」`}
-                      onClick={() => onDeleteItem(item)}
-                      className="pressable hover-subtle flex h-11 w-9 shrink-0 items-center justify-center rounded-[8px]"
-                      style={{ color: 'var(--text-muted)' }}
-                    >
-                      <X size={15} strokeWidth={1.75} />
-                    </button>
+                    {isConfirmingItem ? (
+                      <div className="flex h-11 shrink-0 items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setConfirmItemId(null)
+                            onDeleteItem(item)
+                          }}
+                          className="pressable rounded-[6px] px-2 py-1 type-t4"
+                          style={{
+                            backgroundColor: 'var(--accent-overdue)',
+                            color: '#FFFFFF',
+                          }}
+                        >
+                          删除
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmItemId(null)}
+                          className="pressable rounded-[6px] px-1.5 py-1 type-t4"
+                          style={{ color: 'var(--text-secondary)' }}
+                        >
+                          取消
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        aria-label={`删除事项「${item.title}」`}
+                        onClick={() => setConfirmItemId(item.id)}
+                        className="pressable hover-subtle flex h-11 w-9 shrink-0 items-center justify-center rounded-[8px]"
+                        style={{ color: 'var(--text-muted)' }}
+                      >
+                        <X size={15} strokeWidth={1.75} />
+                      </button>
+                    )}
                   </li>
                 )
               })}
@@ -276,15 +318,42 @@ export function CategorySection({
           )}
 
           {completedItems.length > 0 && (
-            <div className="mt-1.5 flex justify-end">
-              <button
-                type="button"
-                onClick={() => onClearCompleted(category.id)}
-                className="pressable hover-subtle rounded-[6px] px-2 py-1 tabular type-t4"
-                style={{ color: 'var(--text-muted)' }}
-              >
-                清理已完成 ({completedItems.length})
-              </button>
+            <div className="mt-1.5 flex justify-end gap-1">
+              {confirmClear ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConfirmClear(false)
+                      onClearCompleted(category.id)
+                    }}
+                    className="pressable rounded-[6px] px-2 py-1 tabular type-t4"
+                    style={{
+                      backgroundColor: 'var(--accent-overdue)',
+                      color: '#FFFFFF',
+                    }}
+                  >
+                    确认清理 ({completedItems.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmClear(false)}
+                    className="pressable rounded-[6px] px-2 py-1 type-t4"
+                    style={{ color: 'var(--text-secondary)' }}
+                  >
+                    取消
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmClear(true)}
+                  className="pressable hover-subtle rounded-[6px] px-2 py-1 tabular type-t4"
+                  style={{ color: 'var(--text-muted)' }}
+                >
+                  清理已完成 ({completedItems.length})
+                </button>
+              )}
             </div>
           )}
         </div>

@@ -106,6 +106,15 @@ export function formatDueDisplay(
   return { text, isOverdue }
 }
 
+export const TRASH_RETENTION_DAYS = 30
+export const TRASH_RETENTION_MS = TRASH_RETENTION_DAYS * 24 * 60 * 60 * 1000
+
+export function getRemainingTrashDays(deletedAt: number, nowMs: number = Date.now()): number {
+  const remainingMs = deletedAt + TRASH_RETENTION_MS - nowMs
+  if (remainingMs <= 0) return 0
+  return Math.max(1, Math.ceil(remainingMs / (24 * 60 * 60 * 1000)))
+}
+
 export function formatTimestamp(ts: number, now: Date = new Date()): string {
   const d = new Date(ts)
   const hm = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`

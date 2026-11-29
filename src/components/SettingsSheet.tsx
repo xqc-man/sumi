@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { Drawer } from 'vaul'
-import { X } from 'lucide-react'
+import { ChevronRight, X } from 'lucide-react'
 import { toast } from 'sonner'
 import type { ThemeMode } from '../lib/types'
 import { getTodayStr } from '../lib/dateUtils'
@@ -11,6 +11,8 @@ interface SettingsSheetProps {
   onClose: () => void
   themeMode: ThemeMode
   onChangeTheme: (mode: ThemeMode) => void
+  trashCount: number
+  onOpenTrash: () => void
 }
 
 const THEME_OPTIONS: { value: ThemeMode; label: string }[] = [
@@ -24,6 +26,8 @@ export function SettingsSheet({
   onClose,
   themeMode,
   onChangeTheme,
+  trashCount,
+  onOpenTrash,
 }: SettingsSheetProps) {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const isStandalone =
@@ -74,7 +78,7 @@ export function SettingsSheet({
           className="safe-sheet-bottom scroll-contain fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-[480px] rounded-t-[20px] p-4 outline-none"
           style={{
             backgroundColor: 'var(--bg-elevated)',
-            borderTop: '1px solid var(--border-hairline)',
+            borderTop: '1px solid var(--sheet-border-top)',
           }}
         >
           <div
@@ -95,10 +99,37 @@ export function SettingsSheet({
             </button>
           </div>
           <Drawer.Description className="sr-only">
-            调整外观与导入导出数据备份
+            打开回收站、切换外观与导入导出数据备份
           </Drawer.Description>
 
+          {/* 30-Day Recycle Bin Entry */}
           <div className="mt-5">
+            <button
+              type="button"
+              onClick={() => {
+                onClose()
+                window.setTimeout(() => onOpenTrash(), 160)
+              }}
+              className="pressable hover-subtle flex w-full items-center justify-between rounded-[12px] px-3.5 py-3 text-left"
+              style={{ backgroundColor: 'var(--bg-subtle)' }}
+            >
+              <div>
+                <div className="type-t3 font-medium">回收站</div>
+                <div className="type-t4" style={{ color: 'var(--text-muted)' }}>
+                  删除的计划与灵感保留 30 天
+                </div>
+              </div>
+              <div
+                className="flex items-center gap-1 tabular type-t3"
+                style={{ color: 'var(--text-secondary)' }}
+              >
+                <span>{trashCount > 0 ? `${trashCount} 项` : '空'}</span>
+                <ChevronRight size={16} strokeWidth={1.75} />
+              </div>
+            </button>
+          </div>
+
+          <div className="mt-4">
             <div className="mb-2 type-t4" style={{ color: 'var(--text-muted)' }}>
               外观
             </div>
@@ -126,7 +157,7 @@ export function SettingsSheet({
             </div>
           </div>
 
-          <div className="mt-5">
+          <div className="mt-4">
             <div className="mb-2 type-t4" style={{ color: 'var(--text-muted)' }}>
               数据备份
             </div>

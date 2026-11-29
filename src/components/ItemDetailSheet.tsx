@@ -4,7 +4,8 @@ import { X } from 'lucide-react'
 import { toast } from 'sonner'
 import type { PlanCategory, PlanItem } from '../lib/types'
 import { getQuickDatePresets, getTodayStr } from '../lib/dateUtils'
-import { removeItem, restoreItems, updateItemDetails } from '../lib/storage'
+import { removeItem, restoreTrashEntry, updateItemDetails } from '../lib/storage'
+import { InlineDatePicker, InlineTimePicker } from './InlinePickers'
 
 interface ItemDetailSheetProps {
   item: PlanItem | null
@@ -21,11 +22,17 @@ export function ItemDetailSheet({
 }: ItemDetailSheetProps) {
   const [title, setTitle] = useState('')
   const [note, setNote] = useState('')
+  const [showDatePicker, setShowDatePicker] = useState(false)
+  const [showTimePicker, setShowTimePicker] = useState(false)
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
 
   useEffect(() => {
     if (item) {
       setTitle(item.title)
       setNote(item.note)
+      setShowDatePicker(false)
+      setShowTimePicker(false)
+      setConfirmingDelete(false)
     }
   }, [item?.id])
 
@@ -71,15 +78,19 @@ export function ItemDetailSheet({
 
   const handleDelete = async () => {
     if (!item) return
-    const target = item
+    if (!confirmingDelete) {
+      setConfirmingDelete(true)
+      return
+    }
+    const targetId = item.id
     onClose()
-    const removed = await removeItem(target.id)
+    const removed = await removeItem(targetId)
     if (!removed) return
-    toast('已删除事项', {
+    toast('已移入回收站', {
       action: {
         label: '撤销',
         onClick: () => {
-          void restoreItems([removed])
+          void restoreTrashEntry('item', targetId)
         },
       },
     })
@@ -99,10 +110,10 @@ export function ItemDetailSheet({
           style={{ backgroundColor: 'var(--scrim)' }}
         />
         <Drawer.Content
-          className="safe-sheet-bottom scroll-contain fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[88dvh] w-full max-w-[480px] overflow-y-auto rounded-t-[20px] p-4 outline-none"
+          className="safe-sheet-bottom scroll-contain fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[90dvh] w-full max-w-[480px] overflow-y-auto rounded-t-[20px] p-4 outline-none"
           style={{
             backgroundColor: 'var(--bg-elevated)',
-            borderTop: '1px solid var(--border-hairline)',
+            borderTop: '1px solid var(--sheet-border-top)',
           }}
         >
           <Drawer.Title className="sr-only">细化事项</Drawer.Title>
@@ -193,7 +204,10 @@ export function ItemDetailSheet({
                       <button
                         key={preset.label}
                         type="button"
-                        onClick={() => handleSetDate(active ? undefined : preset.value)}
+                        onClick={() => {
+                          setShowDatePicker(false)
+                          handleSetDate(active ? undefined : preset.value)
+                        }}
                         className="pressable rounded-[8px] px-3 py-1.5 type-t3"
                         style={{
                           backgroundColor: active
@@ -209,30 +223,35 @@ export function ItemDetailSheet({
                     )
                   })}
 
-                  <label
-                    className="pressable relative inline-flex cursor-pointer items-center rounded-[8px] px-3 py-1.5 tabular type-t3"
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowDatePicker((prev) => !prev)
+                      setShowTimePicker(false)
+                    }}
+                    className="pressable rounded-[8px] px-3 py-1.5 tabular type-t3"
                     style={{
-                      backgroundColor: isCustomDate
-                        ? 'var(--accent-ink)'
-                        : 'var(--bg-subtle)',
-                      color: isCustomDate
-                        ? 'var(--accent-ink-fg)'
-                        : 'var(--text-secondary)',
+                      backgroundColor:
+                        isCustomDate || showDatePicker
+                          ? 'var(--accent-ink)'
+                          : 'var(--bg-subtle)',
+                      color:
+                        isCustomDate || showDatePicker
+                          ? 'var(--accent-ink-fg)'
+                          : 'var(--text-secondary)',
                     }}
                   >
-                    <span>{isCustomDate ? item.dueDate : '选日期'}</span>
-                    <input
-                      type="date"
-                      value={item.dueDate ?? ''}
-                      onChange={(e) => handleSetDate(e.target.value || undefined)}
-                      className="absolute inset-0 cursor-pointer opacity-0"
-                    />
-                  </label>
+                    {isCustomDate ? item.dueDate : '选日期'}
+                  </button>
 
                   {item.dueDate && (
                     <button
                       type="button"
-                      onClick={() => handleSetDate(undefined)}
+                      onClick={() => {
+                        setShowDatePicker(false)
+                        setShowTimePicker(false)
+                        handleSetDate(undefined)
+                      }}
                       className="pressable rounded-[8px] px-2.5 py-1.5 type-t4"
                       style={{ color: 'var(--text-muted)' }}
                     >
@@ -240,6 +259,16 @@ export function ItemDetailSheet({
                     </button>
                   )}
                 </div>
+
+                {showDatePicker && (
+                  <InlineDatePicker
+                    value={item.dueDate}
+                    onSelect={(dateStr) => {
+                      handleSetDate(dateStr)
+                      setShowDatePicker(false)
+                    }}
+                  />
+                )}
               </div>
 
               <div className="mt-3.5">
@@ -253,7 +282,10 @@ export function ItemDetailSheet({
                       <button
                         key={t}
                         type="button"
-                        onClick={() => handleSetTime(active ? undefined : t)}
+                        onClick={() => {
+                          setShowTimePicker(false)
+                          handleSetTime(active ? undefined : t)
+                        }}
                         className="pressable rounded-[8px] px-3 py-1.5 tabular type-t3"
                         style={{
                           backgroundColor: active
@@ -269,30 +301,34 @@ export function ItemDetailSheet({
                     )
                   })}
 
-                  <label
-                    className="pressable relative inline-flex cursor-pointer items-center rounded-[8px] px-3 py-1.5 tabular type-t3"
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowTimePicker((prev) => !prev)
+                      setShowDatePicker(false)
+                    }}
+                    className="pressable rounded-[8px] px-3 py-1.5 tabular type-t3"
                     style={{
-                      backgroundColor: isCustomTime
-                        ? 'var(--accent-ink)'
-                        : 'var(--bg-subtle)',
-                      color: isCustomTime
-                        ? 'var(--accent-ink-fg)'
-                        : 'var(--text-secondary)',
+                      backgroundColor:
+                        isCustomTime || showTimePicker
+                          ? 'var(--accent-ink)'
+                          : 'var(--bg-subtle)',
+                      color:
+                        isCustomTime || showTimePicker
+                          ? 'var(--accent-ink-fg)'
+                          : 'var(--text-secondary)',
                     }}
                   >
-                    <span>{isCustomTime ? item.dueTime : '选时间'}</span>
-                    <input
-                      type="time"
-                      value={item.dueTime ?? ''}
-                      onChange={(e) => handleSetTime(e.target.value || undefined)}
-                      className="absolute inset-0 cursor-pointer opacity-0"
-                    />
-                  </label>
+                    {isCustomTime ? item.dueTime : '选时间'}
+                  </button>
 
                   {item.dueTime && (
                     <button
                       type="button"
-                      onClick={() => handleSetTime(undefined)}
+                      onClick={() => {
+                        setShowTimePicker(false)
+                        handleSetTime(undefined)
+                      }}
                       className="pressable rounded-[8px] px-2.5 py-1.5 type-t4"
                       style={{ color: 'var(--text-muted)' }}
                     >
@@ -300,20 +336,53 @@ export function ItemDetailSheet({
                     </button>
                   )}
                 </div>
+
+                {showTimePicker && (
+                  <InlineTimePicker
+                    value={item.dueTime}
+                    onSelect={(timeStr) => {
+                      handleSetTime(timeStr)
+                    }}
+                  />
+                )}
               </div>
 
               <div
-                className="mt-4 flex justify-end pt-3"
+                className="mt-4 flex justify-end gap-1.5 pt-3"
                 style={{ borderTop: '1px solid var(--border-hairline)' }}
               >
-                <button
-                  type="button"
-                  onClick={() => void handleDelete()}
-                  className="pressable rounded-[8px] px-3 py-1.5 type-t3"
-                  style={{ color: 'var(--accent-overdue)' }}
-                >
-                  删除
-                </button>
+                {confirmingDelete ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => void handleDelete()}
+                      className="pressable rounded-[8px] px-3 py-1.5 type-t3 font-medium"
+                      style={{
+                        backgroundColor: 'var(--accent-overdue)',
+                        color: '#FFFFFF',
+                      }}
+                    >
+                      确认删除
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmingDelete(false)}
+                      className="pressable rounded-[8px] px-3 py-1.5 type-t3"
+                      style={{ color: 'var(--text-secondary)' }}
+                    >
+                      取消
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => void handleDelete()}
+                    className="pressable rounded-[8px] px-3 py-1.5 type-t3"
+                    style={{ color: 'var(--accent-overdue)' }}
+                  >
+                    删除
+                  </button>
+                )}
               </div>
             </div>
           )}
